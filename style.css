@@ -245,6 +245,7 @@ html, body { overscroll-behavior: none; }
 }
 .zutatenliste li span:last-child { color: var(--text-leise); white-space: nowrap; }
 .notizen { white-space: pre-wrap; line-height: 1.5; margin: 0; }
+.text-link { color: var(--akzent); text-decoration: underline; overflow-wrap: anywhere; }
 
 /* ===== Formular ===== */
 .feld { display: block; margin-bottom: 16px; }

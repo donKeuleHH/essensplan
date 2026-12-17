@@ -669,6 +669,26 @@ function gerichtKarte(g, beiKlick) {
 
 /* ---------- Detailansicht ---------- */
 
+// Macht aus Web-Adressen im Text anklickbare Links, alles andere bleibt einfacher Text.
+function mitLinks(text) {
+  const knoten = [];
+  const s = String(text === null || text === undefined ? "" : text);
+  const re = /https?:\/\/[^\s<>"']+/g;
+  let pos = 0;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    let url = m[0];
+    const ende = /[.,;:!?)\]]+$/.exec(url);
+    if (ende) url = url.slice(0, url.length - ende[0].length);
+    if (m.index > pos) knoten.push(s.slice(pos, m.index));
+    knoten.push(el("a", { href: url, target: "_blank", rel: "noopener noreferrer", class: "text-link", text: url }));
+    pos = m.index + url.length;
+    re.lastIndex = pos;
+  }
+  if (pos < s.length) knoten.push(s.slice(pos));
+  return knoten;
+}
+
 // Zeigt den Zubereitungstext hübscher an: "1. …"-Zeilen werden zu nummerierten Schritt-Karten,
 // "Abschnitt:"-Zeilen zu Zwischenüberschriften, Zeitangaben und Quelle klein und grau.
 // Ohne nummerierte Zeilen bleibt es einfacher Text. Gespeichert wird immer der Originaltext.
@@ -676,12 +696,12 @@ function zubereitungKnoten(text) {
   const zeilen = String(text || "").split(/\r?\n/);
   const schrittRegel = /^\s*(?:schritt\s*)?(\d{1,2})\s*[.):]\s+(\S.*)$/i;
   if (!zeilen.some(function (z) { return schrittRegel.test(z); })) {
-    return el("p", { class: "notizen", text: text });
+    return el("p", { class: "notizen" }, mitLinks(text));
   }
   const box = el("div", { class: "zub" });
   let absatz = [];
   function absatzAbschliessen() {
-    if (absatz.length) box.append(el("p", { class: "notizen zub-text", text: absatz.join("\n") }));
+    if (absatz.length) box.append(el("p", { class: "notizen zub-text" }, mitLinks(absatz.join("\n"))));
     absatz = [];
   }
   zeilen.forEach(function (roh) {
@@ -692,13 +712,13 @@ function zubereitungKnoten(text) {
       absatzAbschliessen();
       box.append(el("div", { class: "zub-schritt" },
         el("span", { class: "zub-nr", text: s[1] }),
-        el("div", { class: "zub-satz", text: s[2] })));
+        el("div", { class: "zub-satz" }, mitLinks(s[2]))));
     } else if (/^(vorbereiten|zubereitung|kochen|backen|gesamt|ruhen)\b.*\bmin\b/i.test(z)) {
       absatzAbschliessen();
       box.append(el("p", { class: "zub-meta", text: z }));
     } else if (/^quelle:/i.test(z)) {
       absatzAbschliessen();
-      box.append(el("p", { class: "zub-quelle", text: z }));
+      box.append(el("p", { class: "zub-quelle" }, mitLinks(z)));
     } else if (z.length <= 60 && /:$/.test(z)) {
       absatzAbschliessen();
       box.append(el("h4", { class: "zub-abschnitt", text: z.slice(0, -1) }));
